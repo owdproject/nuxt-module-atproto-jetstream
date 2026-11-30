@@ -1,5 +1,6 @@
+import { watch } from 'vue'
 import { defineNuxtPlugin, useRuntimeConfig } from 'nuxt/app'
-import { useAtprotoSession, useAtprotoAgent } from '#imports'
+import { useAtprotoSession } from '#imports'
 import { startActorDesktopStream } from './utils/utilAtprotoApplicationStates'
 
 export default defineNuxtPlugin({
@@ -8,22 +9,36 @@ export default defineNuxtPlugin({
   async setup(nuxt) {
     nuxt.hook('app:mounted', () => {
       const runtimeConfig = useRuntimeConfig()
-      const { isLogged } = useAtprotoSession()
+      const { isLogged, session } = useAtprotoSession()
+      const jetstream = runtimeConfig.public.desktop.atprotoJetstream ?? {}
 
-      if (
-        runtimeConfig.public.desktop.atprotoJetstream &&
-        runtimeConfig.public.desktop.atprotoJetstream.startOwnerDesktopStreamOnMounted
-      ) {
-        if (isLogged.value) {
-          const agent = useAtprotoAgent('authenticated')
+      let stop: (() => void) | null = null
 
-          if (runtimeConfig.public.desktop.atprotoDesktop.owner.did === agent.assertDid) {
-            return
-          }
+      const connect = () => {
+        stop?.()
+        stop = null
+
+        const did = isLogged.value
+          ? session.value?.did ?? session.value?.sub
+          : undefined
+
+        if (did) {
+          stop = startActorDesktopStream(did)
+          return
         }
 
-        startActorDesktopStream(runtimeConfig.public.desktop.atprotoDesktop.owner.did)
+        if (jetstream.startOwnerDesktopStreamOnMounted) {
+          startActorDesktopStream(
+            runtimeConfig.public.desktop.atprotoDesktop.owner.did
+          )
+        }
       }
+
+      watch(
+        () => (isLogged.value ? session.value?.did ?? session.value?.sub : null),
+        connect,
+        { immediate: true }
+      )
     })
   },
 })

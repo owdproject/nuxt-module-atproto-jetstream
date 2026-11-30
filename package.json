@@ -1,6 +1,6 @@
 {
   "name": "@owdproject/nuxt-module-atproto-jetstream",
-  "version": "4.0.0-alpha.3",
+  "version": "4.0.0-alpha.4",
   "license": "MIT",
   "homepage": "https://github.com/atproto-os/module-atproto-jetstream",
   "author": {
